@@ -1,0 +1,55 @@
+name: Build Xray Android Library
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Xray library
+        uses: actions/checkout@v4
+        with:
+          repository: 2dust/AndroidLibXrayLite
+          path: AndroidLibXrayLite
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: AndroidLibXrayLite/go.mod
+          cache-dependency-path: AndroidLibXrayLite/go.sum
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> $GITHUB_ENV
+
+      - name: Install gomobile
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
+
+      - name: Build AAR
+        working-directory: AndroidLibXrayLite
+        run: |
+          gomobile init
+          go mod tidy
+          gomobile bind -v -androidapi 24 -trimpath -ldflags="-s -w -buildid= -checklinkname=0" ./
+
+      - name: Upload Xray library
+        uses: actions/upload-artifact@v4
+        with:
+          name: AHO-XRAY-LIBRARY
+          path: AndroidLibXrayLite/libv2ray*.aar
+          if-no-files-found: error
