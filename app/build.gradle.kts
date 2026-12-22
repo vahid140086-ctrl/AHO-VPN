@@ -49,4 +49,5 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation(files("libs/libv2ray.aar"))
 }
